@@ -2,7 +2,7 @@
 
 ## pybraendstofpriser
 
-This is a PyPI module for fetching fuel prices from Fuelprices.dk API, primarily developed for use with [Home Assistant](https://home-assistant.io), but I try to keep it as widely usable as possible.
+This is a PyPI module for fetching fuel and charging prices from the Fuelprices.dk API, primarily developed for use with [Home Assistant](https://home-assistant.io), but I try to keep it as widely usable as possible.
 
 The API requires an API key to be used - see [https://fuelprices.dk](https://fuelprices.dk) for more information.
 
@@ -21,6 +21,18 @@ for item in stations:
 `get_prices_bulk` returns an `Flist` of station records with `company`, `station`,
 `prices`, `price_units`, and `price_kinds`, preserving the API's values (including
 prices as strings). It requests all current products for each station.
+
+Use `station_category="charging"` to discover charging operators and stations.
+Company and station discovery default to `"fuel"`. A single bulk price request
+can include station IDs from both categories.
+
+```python
+operators = await client.list_companies(station_category="charging")
+stations = await client.list_stations(
+    company_id=operators[0]["id"], station_category="charging"
+)
+prices = await client.get_prices_bulk([station["id"] for station in stations])
+```
 
 Up to 1,000 distinct station IDs are fetched in one HTTP request with a page size
 of 1,000. Larger selections are split into groups of at most 1,000 IDs; any further
