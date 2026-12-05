@@ -6,6 +6,7 @@ import logging
 import sys
 from collections import namedtuple
 from collections.abc import Sequence
+from typing import Literal
 
 from .conn import Connector, Endpoint
 from .exceptions import StationNotFoundError
@@ -16,6 +17,7 @@ if sys.version_info < (3, 11, 0):
 _LOGGER = logging.getLogger(__name__)
 Company = namedtuple("Company", "module namespace products name")
 _BULK_STATION_LIMIT = 1000
+StationCategory = Literal["fuel", "charging"]
 
 
 class Flist(list):
@@ -35,24 +37,31 @@ class Braendstofpriser:
         self.conn = Connector(apikey, user_agent=user_agent)
         _LOGGER.debug("Braendstofpriser initialized")
 
-    async def list_companies(self) -> Flist[dict]:
-        """List available fuel companies.
-
-        Returns:
-            dict: A dictionary of available fuel companies.
-        """
-        return Flist(await self.conn.fetch_data(Endpoint.COMPANIES))
+    async def list_companies(
+        self, *, station_category: StationCategory = "fuel"
+    ) -> Flist[dict]:
+        """List companies that operate stations in the selected category."""
+        return Flist(
+            await self.conn.fetch_data(
+                Endpoint.COMPANIES, {"station_category": station_category}
+            )
+        )
 
     async def list_stations(
-        self, company_id: int | None = None, company_name: str | None = None
+        self,
+        company_id: int | None = None,
+        company_name: str | None = None,
+        *,
+        station_category: StationCategory = "fuel",
     ) -> Flist[dict]:
-        """List fuel stations for a given company.
+        """List stations in the selected category for a given company.
 
         Args:
             company_id (int): The company ID.
             company_name (str): The company name (Case-sensitive).
+            station_category: The type of stations to list.
         """
-        args = {}
+        args: dict[str, int | str] = {"station_category": station_category}
         if company_id is not None:
             args["company_id"] = company_id
         elif company_name is not None:

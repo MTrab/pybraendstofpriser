@@ -167,6 +167,10 @@ class BulkRequestTest(unittest.IsolatedAsyncioTestCase):
     async def test_request(self) -> None:
         requests = []
         items = [station(1), station(2)]
+        items[1]["station"]["station_category"] = "charging"
+        items[1]["prices"] = {"DC": "3.49"}
+        items[1]["price_units"] = {"DC": "DKK/kWh"}
+        items[1]["price_kinds"] = {"DC": "station"}
 
         async def handle(request: web.Request) -> web.Response:
             requests.append(request)
